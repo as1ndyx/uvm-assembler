@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"errors"
 	"flag"
 	"fmt"
@@ -16,8 +17,8 @@ const (
 	exitError   = 1
 )
 
-// Run запускает первый этап; ошибки направляются в stderr, результат — в stdout.
-// В тестовом режиме stdout содержит только поля команд без служебных сообщений.
+// Run запускает ассемблер; ошибки направляются в stderr, результат — в stdout.
+// Этап 2: файл записывается в обоих режимах, тестовый режим также показывает байты.
 func Run(args []string, stdout, stderr io.Writer) int {
 	opts, err := parseFlags(args, stderr)
 	if errors.Is(err, flag.ErrHelp) {
@@ -33,23 +34,35 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	return exitSuccess
 }
 
-// assemble читает исходный файл и строит промежуточное представление.
-// Машинный код и запись output относятся ко второму этапу.
+// assemble разбирает всю программу, кодирует её и только затем записывает результат.
 func assemble(opts options, stdout io.Writer) error {
-	file, err := os.Open(opts.input)
-	if err != nil {
-		return fmt.Errorf("открытие исходного файла: %w", err)
-	}
-	defer file.Close()
-	program, err := assembler.Parse(file)
+	program, err := loadProgram(opts.input)
 	if err != nil {
 		return err
 	}
-	if opts.testMode {
-		return assembler.Print(stdout, program)
+	commands, err := assembler.Encode(program)
+	if err != nil {
+		return err
 	}
-	_, err = fmt.Fprintf(stdout,
-		"Этап 1: разобрано команд: %d.\nДвоичный файл %q будет формироваться на этапе 2.\n",
-		len(program), opts.output)
+	data := bytes.Join(commands, nil)
+	if err := saveBinary(opts, data); err != nil {
+		return fmt.Errorf("запись двоичного файла: %w", err)
+	}
+	if opts.testMode {
+		if err := assembler.PrintBytes(stdout, commands); err != nil {
+			return err
+		}
+	}
+	_, err = fmt.Fprintf(stdout, "Размер двоичного файла: %d байт\n", len(data))
 	return err
+}
+
+// loadProgram открывает исходник, разбирает команды и закрывает файл до записи результата.
+func loadProgram(path string) ([]assembler.Instruction, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("открытие исходного файла: %w", err)
+	}
+	defer file.Close()
+	return assembler.Parse(file)
 }

@@ -8,7 +8,7 @@ import (
 	"strings"
 )
 
-// options хранит пути файлов и признак вывода промежуточного представления.
+// options хранит пути файлов и признак вывода машинных байтов.
 type options struct {
 	input    string
 	output   string
@@ -16,14 +16,14 @@ type options struct {
 }
 
 // parseFlags принимает обязательные пути и необязательный тестовый режим.
-// На первом этапе путь output сохраняется, но файл ещё не создаётся.
+// Каталог выходного файла должен существовать; он проверяется при записи.
 func parseFlags(args []string, writer io.Writer) (options, error) {
 	var opts options
 	flags := flag.NewFlagSet("assembler", flag.ContinueOnError)
 	flags.SetOutput(writer)
 	flags.StringVar(&opts.input, "input", "", "путь к исходному файлу программы (обязательно)")
-	flags.StringVar(&opts.output, "output", "", "путь к будущему двоичному файлу (обязательно)")
-	flags.BoolVar(&opts.testMode, "test", false, "вывести поля A, B, C, D; этап 1")
+	flags.StringVar(&opts.output, "output", "", "путь к двоичному файлу (обязательно)")
+	flags.BoolVar(&opts.testMode, "test", false, "вывести машинные байты команд; этап 2")
 	if err := flags.Parse(args); err != nil {
 		return options{}, err
 	}

@@ -1,11 +1,12 @@
-.PHONY: build run test vet fmt demo clean
+.PHONY: build run test vet fmt demo demo-parser clean
 
 build:
 	mkdir -p bin
 	go build -o bin/assembler ./src
 
 run:
-	go run ./src -input examples/stage1/spec.asm -output build/program.bin -test
+	mkdir -p build
+	go run ./src -input examples/stage2/spec.asm -output build/program.bin -test
 
 test:
 	go test ./...
@@ -17,6 +18,9 @@ fmt:
 	gofmt -w src tests
 
 demo:
+	./scripts/run_stage2.sh
+
+demo-parser:
 	./scripts/run_stage1.sh
 
 clean:

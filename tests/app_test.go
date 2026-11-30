@@ -16,7 +16,7 @@ const (
 	wantError   = 1
 )
 
-// TestCLIOutput проверяет оба режима и сохранность существующего выходного файла.
+// TestCLIOutput проверяет оба режима и замену старого файла точным машинным кодом.
 func TestCLIOutput(t *testing.T) {
 	for _, testMode := range []bool{false, true} {
 		outputPath := filepath.Join(t.TempDir(), "program.bin")
@@ -37,8 +37,8 @@ func TestCLIOutput(t *testing.T) {
 		}
 		checkModeOutput(t, stdout.String(), testMode)
 		content, err := os.ReadFile(outputPath)
-		if err != nil || string(content) != original {
-			t.Fatalf("этап 1 изменил output: %q, %v", content, err)
+		if err != nil || !bytes.Equal(content, bytes.Join(specMachineBytes(), nil)) {
+			t.Fatalf("неверное содержимое output: %X, %v", content, err)
 		}
 	}
 }
@@ -47,12 +47,12 @@ func TestCLIOutput(t *testing.T) {
 func checkModeOutput(t *testing.T, output string, testMode bool) {
 	t.Helper()
 	if !testMode {
-		if !strings.Contains(output, "разобрано команд: 4") {
+		if output != "Размер двоичного файла: 35 байт\n" {
 			t.Fatalf("неверный обычный вывод: %s", output)
 		}
 		return
 	}
-	want, err := os.ReadFile("../examples/stage1/spec.expected")
+	want, err := os.ReadFile("../examples/stage2/spec.expected")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,8 @@ func TestCLIHelp(t *testing.T) {
 // TestCLIWriteErrors проверяет ошибки stdout в обоих режимах.
 func TestCLIWriteErrors(t *testing.T) {
 	for _, mode := range []string{"-test=true", "-test=false"} {
-		args := []string{"-input", "../examples/stage1/spec.asm", "-output", "unused.bin", mode}
+		outputPath := filepath.Join(t.TempDir(), "program.bin")
+		args := []string{"-input", "../examples/stage1/spec.asm", "-output", outputPath, mode}
 		var stderr bytes.Buffer
 		if code := app.Run(args, brokenWriter{}, &stderr); code != wantError {
 			t.Fatalf("ошибка записи не отражена в коде завершения: %d", code)
@@ -109,15 +110,16 @@ func TestCLIWriteErrors(t *testing.T) {
 	}
 }
 
-// TestCLIDoesNotCreateBinary проверяет отсутствие файла-результата на первом этапе.
-func TestCLIDoesNotCreateBinary(t *testing.T) {
-	outputPath := filepath.Join(t.TempDir(), "program.bin")
-	args := []string{"-input", "../examples/stage1/spec.asm", "-output", outputPath, "-test"}
+// TestCLICreatesBinary проверяет создание файла по пути с пробелами.
+func TestCLICreatesBinary(t *testing.T) {
+	outputPath := filepath.Join(t.TempDir(), "machine code.bin")
+	args := []string{"-input", "../examples/stage2/spec.asm", "-output", outputPath, "-test"}
 	var stdout, stderr bytes.Buffer
 	if code := app.Run(args, &stdout, &stderr); code != wantSuccess {
 		t.Fatalf("код %d: %s", code, stderr.String())
 	}
-	if _, err := os.Stat(outputPath); !os.IsNotExist(err) {
-		t.Fatalf("двоичный файл не должен создаваться на этапе 1: %v", err)
+	data, err := os.ReadFile(outputPath)
+	if err != nil || !bytes.Equal(data, bytes.Join(specMachineBytes(), nil)) {
+		t.Fatalf("неверный двоичный файл: %X, %v", data, err)
 	}
 }
