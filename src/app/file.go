@@ -2,13 +2,22 @@ package app
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 )
 
-// saveBinary заменяет выходной файл только после успешной записи временного файла.
-// Временный файл создаётся в том же каталоге; при ошибке он удаляется.
+// saveBinary сохраняет машинный код через общий механизм безопасной записи результата.
 func saveBinary(opts options, data []byte) error {
+	return saveResult(opts, func(writer io.Writer) error {
+		_, err := writer.Write(data)
+		return err
+	})
+}
+
+// saveResult заменяет результат только после успешной записи и закрытия временного файла.
+// Обратный вызов позволяет записывать и машинный код, и потоковый CSV без дублирования.
+func saveResult(opts options, write func(io.Writer) error) error {
 	if err := validateOutput(opts); err != nil {
 		return err
 	}
@@ -17,7 +26,7 @@ func saveBinary(opts options, data []byte) error {
 		return err
 	}
 	defer os.Remove(file.Name())
-	_, writeErr := file.Write(data)
+	writeErr := write(file)
 	closeErr := file.Close()
 	if writeErr != nil {
 		return writeErr

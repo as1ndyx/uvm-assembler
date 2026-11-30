@@ -18,6 +18,9 @@ const (
 	offsetBits   = 9
 )
 
+// MaxAddress — наибольший адрес данных, представимый 28-битным полем УВМ.
+const MaxAddress uint32 = 1<<addressBits - 1
+
 // Instruction хранит поля одной команды без упаковки в машинные байты.
 // Поле D используется только у записи в память и взятия остатка.
 type Instruction struct {
