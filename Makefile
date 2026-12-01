@@ -1,4 +1,4 @@
-.PHONY: build run test vet fmt demo demo-parser demo-assembler clean
+.PHONY: build run test vet fmt demo demo-copy demo-parser demo-assembler clean
 
 build:
 	mkdir -p bin
@@ -19,6 +19,9 @@ fmt:
 	gofmt -w src tests
 
 demo:
+	./scripts/run_stage4.sh
+
+demo-copy:
 	./scripts/run_stage3.sh
 
 demo-assembler:

@@ -72,7 +72,7 @@ func TestInterpreterHelp(t *testing.T) {
 	}
 }
 
-// TestInterpreterFailuresKeepDump проверяет ошибки декодирования после успешной команды и сохранность CSV.
+// TestInterpreterFailuresKeepDump проверяет ошибки исполнения после успешной команды и сохранность CSV.
 func TestInterpreterFailuresKeepDump(t *testing.T) {
 	args, input, output := interpreterFixture(t, "mem[0]=1")
 	writeFixture(t, output, "прежний дамп")

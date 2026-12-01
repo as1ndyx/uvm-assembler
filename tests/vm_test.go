@@ -84,7 +84,7 @@ func TestExecuteRawBytes(t *testing.T) {
 	checkCell(t, memory, 986, 945)
 }
 
-// TestExecutionErrors проверяет неизвестные, усечённые и неподдержанные команды и смещения.
+// TestExecutionErrors проверяет неизвестные, усечённые и ошибочные команды и смещения.
 func TestExecutionErrors(t *testing.T) {
 	valid := compileProgram(t, "mem[0]=1")
 	cases := []struct {
@@ -96,7 +96,7 @@ func TestExecutionErrors(t *testing.T) {
 		{append(append([]byte{}, valid...), 23), "усечённая команда"},
 		{[]byte{3, 0, 0, 0, 0, 0, 0, 0x20}, "неиспользованные биты"},
 		{bytes.Join(specMachineBytes(), nil), "смещение 23"},
-		{compileProgram(t, "mem[mem[0]]=mem[1]%mem[2]"), "этапу 4"},
+		{compileProgram(t, "mem[mem[0]]=mem[1]%mem[2]"), "деления на ноль"},
 	}
 	for _, test := range cases {
 		memory, err := vm.Execute(test.code)

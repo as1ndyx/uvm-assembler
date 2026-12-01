@@ -27,8 +27,7 @@ func Execute(code []byte) (*Memory, error) {
 	return memory, nil
 }
 
-// execute выполняет одну из трёх базовых операций над памятью.
-// Код A=2 распознаётся декодером, но его выполнение относится к этапу 4.
+// execute выполняет одну из четырёх операций над памятью.
 func (memory *Memory) execute(instruction assembler.Instruction) error {
 	switch instruction.A {
 	case assembler.OpLoad:
@@ -37,8 +36,10 @@ func (memory *Memory) execute(instruction assembler.Instruction) error {
 		return memory.copyValue(instruction.B, instruction.C)
 	case assembler.OpWrite:
 		return memory.writeIndirect(instruction)
+	case assembler.OpMod:
+		return memory.remainder(instruction)
 	default:
-		return fmt.Errorf("операция A=%d ещё не поддерживается: остаток относится к этапу 4", instruction.A)
+		return fmt.Errorf("неизвестная операция A=%d", instruction.A)
 	}
 }
 
